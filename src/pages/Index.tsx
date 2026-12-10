@@ -65,7 +65,7 @@ const Index = () => {
   }, [isLoading, hasSeenPreloader, location.key]);
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
+    <div className="min-h-screen bg-background overflow-x-clip">
       <Seo
         title="Mohammad Yaawar Khan — Student Founder, AI & Research Portfolio"
         description="Portfolio of Mohammad Yaawar Khan: AI projects, startup ventures, independent research, and education initiatives by a student founder from India."

@@ -11,11 +11,8 @@ const HeroSection = () => {
   const ctaRef = useRef<HTMLDivElement>(null);
   const splineRef = useRef<HTMLDivElement>(null);
   const bgTextRef = useRef<HTMLDivElement>(null);
-  // Only render the WebGL scene while the hero is on screen — a hidden
-  // Spline canvas keeps rendering and makes the rest of the page choppy.
+  // Keep the WebGL scene offscreen only when the hero itself is out of view.
   const [splineInView, setSplineInView] = useState(true);
-  // And never let its ~2 MB payload compete with the first paint.
-  const [splineReady, setSplineReady] = useState(false);
 
   useEffect(() => {
     const el = splineRef.current;
@@ -27,26 +24,6 @@ const HeroSection = () => {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-
-  useEffect(() => {
-    let idle: number;
-    const start = () => {
-      const ric = (window as typeof window & {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      }).requestIdleCallback;
-      idle = ric
-        ? ric(() => setSplineReady(true), { timeout: 2000 })
-        : window.setTimeout(() => setSplineReady(true), 600);
-    };
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
-    return () => {
-      window.removeEventListener('load', start);
-      clearTimeout(idle);
-    };
-  }, []);
-
-
 
   const hasSeenPreloader =
     typeof window !== 'undefined' && sessionStorage.getItem('myk-preloader-shown') === '1';
@@ -161,7 +138,24 @@ const HeroSection = () => {
       <div className="hero-orb-2 glow-orb w-[400px] h-[400px] top-1/2 left-1/4 opacity-20" />
       <div className="hero-orb-3 glow-orb w-[300px] h-[300px] bottom-32 right-1/4 opacity-30" />
 
-      <div className="container mx-auto px-6 relative z-10">
+      {/* Start loading during the opening animation and let the scene receive
+          pointer movement anywhere across the hero. */}
+      <div ref={splineRef} className="absolute inset-0 z-0">
+        {splineInView && (
+          <iframe
+            src="https://my.spline.design/nexbotrobotcharacterconcept-jl6Ig26Gwdpk5XEE7VFmlnng/"
+            frameBorder="0"
+            width="100%"
+            height="100%"
+            loading="eager"
+            className="h-full w-full pointer-events-auto"
+            title="3D Robot Character"
+          />
+        )}
+        <div className="absolute bottom-0 left-0 right-0 h-14 bg-background pointer-events-none" />
+      </div>
+
+      <div className="container mx-auto px-6 relative z-10 pointer-events-none">
         <div className="grid lg:grid-cols-2 gap-12 items-center py-24 lg:py-20">
           {/* Left - Content */}
           <div className="order-2 lg:order-1">
@@ -185,7 +179,7 @@ const HeroSection = () => {
               High school student focused on research, technology, and expanding access to meaningful education.
             </p>
 
-            <div ref={ctaRef} className="flex flex-wrap gap-4">
+            <div ref={ctaRef} className="flex flex-wrap gap-4 pointer-events-auto">
               <button
                 onClick={() => handleScroll('#contact')}
                 className="btn-neon"
@@ -203,7 +197,6 @@ const HeroSection = () => {
 
           {/* Right - Spline 3D */}
           <div
-            ref={splineRef}
             className="order-1 lg:order-2 relative h-[400px] md:h-[500px] lg:h-[600px] w-full"
           >
             {/* Background descriptors with glow effect */}
@@ -219,22 +212,6 @@ const HeroSection = () => {
                   </h2>
                 </div>
               </div>
-            </div>
-            {/* Spline iframe with watermark covered */}
-            <div className="relative z-10 w-full h-full">
-              {splineInView && splineReady && (
-                <iframe
-                  src="https://my.spline.design/nexbotrobotcharacterconcept-jl6Ig26Gwdpk5XEE7VFmlnng/"
-                  frameBorder="0"
-                  width="100%"
-                  height="100%"
-                  className="rounded-2xl pointer-events-auto"
-                  title="3D Robot Character"
-                />
-              )}
-
-              {/* Solid cover for Spline watermark */}
-              <div className="absolute bottom-0 left-0 right-0 h-14 bg-background pointer-events-none" />
             </div>
           </div>
         </div>
